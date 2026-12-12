@@ -6,12 +6,24 @@ python -m app.cli seed-demo
 
 import argparse
 import getpass
+import random
 import sys
+from datetime import timedelta
 
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.models import Course, Enrollment, Role, User
+from app.models import (
+    AttendanceMethod,
+    AttendanceRecord,
+    ClassSession,
+    Course,
+    Enrollment,
+    Role,
+    SessionStatus,
+    User,
+    utcnow,
+)
 from app.security import hash_password
 
 
@@ -63,18 +75,53 @@ def seed_demo() -> None:
             for i, (name, roll) in enumerate(DEMO_STUDENTS, start=1)
         ]
 
-        for code, name, join in [
-            ("CS301", "Operating Systems", "OSDEMO26"),
-            ("CS305", "Computer Networks", "CNDEMO26"),
-        ]:
+        # Each student has a typical attendance rate so reports look plausible.
+        rates = [0.95, 0.88, 0.62, 0.91, 0.74, 0.83]
+        rng = random.Random(42)  # noqa: S311  (deterministic demo data)
+        courses = [
+            ("CS301", "Operating Systems", "OSDEMO26", (0, 2)),  # Mon, Wed
+            ("CS305", "Computer Networks", "CNDEMO26", (1, 3)),  # Tue, Thu
+        ]
+        for code, name, join, weekdays in courses:
             course = db.scalar(select(Course).where(Course.join_code == join))
-            if course is None:
-                course = Course(code=code, name=name, teacher_id=teacher.id, join_code=join)
-                db.add(course)
-                db.flush()
+            if course is not None:
+                continue
+            course = Course(code=code, name=name, teacher_id=teacher.id, join_code=join)
+            db.add(course)
+            db.flush()
             for s in students:
-                if db.get(Enrollment, (course.id, s.id)) is None:
-                    db.add(Enrollment(course_id=course.id, student_id=s.id))
+                db.add(Enrollment(course_id=course.id, student_id=s.id))
+
+            today = utcnow().replace(hour=4, minute=0, second=0, microsecond=0)  # 09:30 IST
+            lecture = 0
+            for days_ago in range(28, 0, -1):
+                day = today - timedelta(days=days_ago)
+                if day.weekday() not in weekdays:
+                    continue
+                lecture += 1
+                session = ClassSession(
+                    course_id=course.id,
+                    title=f"Lecture {lecture}",
+                    status=SessionStatus.closed,
+                    starts_at=day,
+                    ends_at=day + timedelta(minutes=55),
+                    radius_m=100,
+                    require_face=True,
+                )
+                db.add(session)
+                db.flush()
+                for s, rate in zip(students, rates, strict=True):
+                    if rng.random() < rate:
+                        db.add(
+                            AttendanceRecord(
+                                session_id=session.id,
+                                student_id=s.id,
+                                method=AttendanceMethod.qr if rng.random() < 0.93 else AttendanceMethod.manual,
+                                marked_at=day + timedelta(minutes=rng.randint(1, 12), seconds=rng.randint(0, 59)),
+                                distance_m=round(rng.uniform(4, 60), 1),
+                                face_distance=round(rng.uniform(0.22, 0.41), 4),
+                            )
+                        )
         db.commit()
     print(f"Demo data ready. Accounts use the password '{DEMO_PASSWORD}':")
     print("  admin@presensync.dev, teacher@presensync.dev, student1..6@presensync.dev")

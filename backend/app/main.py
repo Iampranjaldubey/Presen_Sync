@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from app.config import get_settings
 from app.db import engine
-from app.routers import admin, announcements, auth, courses, me
+from app.routers import admin, announcements, attendance, auth, courses, me, sessions
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("presensync")
@@ -45,7 +45,15 @@ def create_app() -> FastAPI:
         log.exception("unhandled error on %s %s", request.method, request.url.path)
         return JSONResponse(status_code=500, content={"detail": "Something went wrong"})
 
-    for r in (auth.router, me.router, courses.router, announcements.router, admin.router):
+    for r in (
+        auth.router,
+        me.router,
+        courses.router,
+        sessions.router,
+        attendance.router,
+        announcements.router,
+        admin.router,
+    ):
         app.include_router(r)
 
     @app.get("/health", tags=["meta"])

@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
-from app.models import Role
+from app.models import AttendanceMethod, Role
 
 
 class ORM(BaseModel):
@@ -148,3 +148,114 @@ class AdminStats(BaseModel):
     courses: int
     sessions_last_7_days: int
     checkins_last_7_days: int
+
+
+# ---------- sessions and attendance ----------
+
+Descriptor = list[float]
+
+
+class SessionIn(BaseModel):
+    title: str = Field(default="Lecture", min_length=1, max_length=120)
+    duration_minutes: int = Field(default=60, ge=5, le=240)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    radius_m: int | None = Field(default=None, ge=20, le=2000)
+    require_face: bool = True
+
+    @model_validator(mode="after")
+    def both_or_neither(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude and longitude must be given together")
+        return self
+
+
+class SessionOut(ORM):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    course_code: str
+    course_name: str
+    title: str
+    starts_at: datetime
+    ends_at: datetime
+    is_live: bool
+    latitude: float | None
+    longitude: float | None
+    radius_m: int
+    require_face: bool
+    present_count: int
+    enrolled_count: int
+
+
+class QrOut(BaseModel):
+    token: str
+    expires_in: int
+    rotation_seconds: int
+
+
+class FaceIn(BaseModel):
+    descriptor: Descriptor = Field(min_length=128, max_length=128)
+
+
+class CheckInIn(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0)
+    face_descriptor: Descriptor | None = Field(default=None, min_length=128, max_length=128)
+
+
+class CheckInOut(BaseModel):
+    session_id: uuid.UUID
+    course_code: str
+    course_name: str
+    session_title: str
+    marked_at: datetime
+    distance_m: float | None
+
+
+class SessionAttendanceRow(BaseModel):
+    student: UserOut
+    present: bool
+    method: AttendanceMethod | None = None
+    marked_at: datetime | None = None
+    distance_m: float | None = None
+    face_distance: float | None = None
+
+
+class StudentReportRow(BaseModel):
+    student: UserOut
+    attended: int
+    total: int
+    percent: float
+
+
+class CourseReport(BaseModel):
+    course_id: uuid.UUID
+    total_sessions: int
+    average_percent: float
+    rows: list[StudentReportRow]
+    sessions: list[SessionOut]
+
+
+class MyCourseSummary(BaseModel):
+    course_id: uuid.UUID
+    course_code: str
+    course_name: str
+    attended: int
+    total: int
+    percent: float
+
+
+class MyAttendanceItem(BaseModel):
+    session_id: uuid.UUID
+    course_code: str
+    session_title: str
+    starts_at: datetime
+    present: bool
+    marked_at: datetime | None
+
+
+class MyAttendance(BaseModel):
+    courses: list[MyCourseSummary]
+    recent: list[MyAttendanceItem]
