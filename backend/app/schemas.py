@@ -52,10 +52,11 @@ class UserOut(ORM):
     roll_no: str | None
     is_active: bool
     created_at: datetime
+    has_face: bool
 
 
 class MeOut(UserOut):
-    has_face: bool
+    pass
 
 
 class MeUpdate(BaseModel):
@@ -125,6 +126,7 @@ class AnnouncementOut(ORM):
     body: str
     course_id: uuid.UUID | None
     course_code: str | None = None
+    author_id: uuid.UUID | None = None
     author_name: str | None = None
     created_at: datetime
 
@@ -228,6 +230,7 @@ class StudentReportRow(BaseModel):
     attended: int
     total: int
     percent: float
+    attended_session_ids: list[uuid.UUID]
 
 
 class CourseReport(BaseModel):

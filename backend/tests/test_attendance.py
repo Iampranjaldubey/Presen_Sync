@@ -235,10 +235,12 @@ def test_report_history_and_csv(client, teacher, student, course, make_user, log
     report = client.get(f"/courses/{course['id']}/report", headers=teacher).json()
     assert report["total_sessions"] == 2
     assert report["rows"][0]["attended"] == 1 and report["rows"][0]["percent"] == 50.0
+    assert report["rows"][0]["attended_session_ids"] == [s1["id"]]
 
+    # The second lecture is still open and not attended, so it isn't an absence yet.
     mine = client.get("/me/attendance", headers=student).json()
-    assert mine["courses"][0]["percent"] == 50.0
-    assert [i["present"] for i in mine["recent"]] == [False, True]
+    assert mine["courses"][0]["percent"] == 100.0
+    assert [i["present"] for i in mine["recent"]] == [True]
 
     live = client.get("/sessions/live", headers=student).json()
     assert len(live) == 1

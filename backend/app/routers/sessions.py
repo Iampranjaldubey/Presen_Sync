@@ -215,14 +215,15 @@ def _report(db: Session, course: Course) -> CourseReport:
         .order_by(ClassSession.starts_at.desc())
     ).all()
     total = len(sessions)
-    attended = dict(
-        db.execute(
-            select(AttendanceRecord.student_id, func.count())
-            .join(ClassSession, ClassSession.id == AttendanceRecord.session_id)
-            .where(ClassSession.course_id == course.id)
-            .group_by(AttendanceRecord.student_id)
-        ).all()
-    )
+    held = {s.id for s in sessions}
+    attended: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for student_id, session_id in db.execute(
+        select(AttendanceRecord.student_id, AttendanceRecord.session_id)
+        .join(ClassSession, ClassSession.id == AttendanceRecord.session_id)
+        .where(ClassSession.course_id == course.id)
+    ):
+        if session_id in held:
+            attended.setdefault(student_id, []).append(session_id)
     students = db.scalars(
         select(User)
         .join(Enrollment, Enrollment.student_id == User.id)
@@ -232,9 +233,10 @@ def _report(db: Session, course: Course) -> CourseReport:
     rows = [
         StudentReportRow(
             student=u,
-            attended=attended.get(u.id, 0),
+            attended=len(attended.get(u.id, [])),
             total=total,
-            percent=round(100 * attended.get(u.id, 0) / total, 1) if total else 0.0,
+            percent=round(100 * len(attended.get(u.id, [])) / total, 1) if total else 0.0,
+            attended_session_ids=attended.get(u.id, []),
         )
         for u in students
     ]

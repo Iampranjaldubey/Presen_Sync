@@ -20,6 +20,7 @@ def _out(a: Announcement, codes: dict[uuid.UUID, str]) -> AnnouncementOut:
         body=a.body,
         course_id=a.course_id,
         course_code=codes.get(a.course_id) if a.course_id else None,
+        author_id=a.author_id,
         author_name=a.author.full_name if a.author else None,
         created_at=a.created_at,
     )

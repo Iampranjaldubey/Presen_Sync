@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import func, select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -167,21 +167,27 @@ def my_attendance(user: User = Depends(require_student), db: Session = Depends(g
     ).all()
     course_ids = [c.id for c in courses]
 
-    totals = dict(
-        db.execute(
-            select(ClassSession.course_id, func.count())
-            .where(ClassSession.course_id.in_(course_ids), ClassSession.starts_at <= now)
-            .group_by(ClassSession.course_id)
-        ).all()
-    )
-    attended = dict(
-        db.execute(
-            select(ClassSession.course_id, func.count())
-            .join(AttendanceRecord, AttendanceRecord.session_id == ClassSession.id)
+    # A lecture counts toward the total once it has ended, or as soon as the student is marked
+    # present. An open lecture the student hasn't checked into yet doesn't count as an absence.
+    attended_ids = set(
+        db.scalars(
+            select(AttendanceRecord.session_id)
+            .join(ClassSession, ClassSession.id == AttendanceRecord.session_id)
             .where(AttendanceRecord.student_id == user.id, ClassSession.course_id.in_(course_ids))
-            .group_by(ClassSession.course_id)
-        ).all()
+        )
     )
+    counted = select(ClassSession).where(
+        ClassSession.course_id.in_(course_ids),
+        ClassSession.starts_at <= now,
+        or_(ClassSession.ends_at <= now, ClassSession.id.in_(attended_ids)),
+    )
+    sessions = db.scalars(counted.order_by(ClassSession.starts_at.desc())).all()
+    totals: dict = {}
+    attended: dict = {}
+    for s in sessions:
+        totals[s.course_id] = totals.get(s.course_id, 0) + 1
+        if s.id in attended_ids:
+            attended[s.course_id] = attended.get(s.course_id, 0) + 1
     summaries = [
         MyCourseSummary(
             course_id=c.id,
@@ -194,12 +200,7 @@ def my_attendance(user: User = Depends(require_student), db: Session = Depends(g
         for c in courses
     ]
 
-    recent_sessions = db.scalars(
-        select(ClassSession)
-        .where(ClassSession.course_id.in_(course_ids), ClassSession.starts_at <= now)
-        .order_by(ClassSession.starts_at.desc())
-        .limit(30)
-    ).all()
+    recent_sessions = sessions[:30]
     marks = {
         r.session_id: r.marked_at
         for r in db.scalars(
