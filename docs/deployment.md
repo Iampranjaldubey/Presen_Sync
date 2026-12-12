@@ -24,7 +24,7 @@ Supabase, Railway or Render's own Postgres also work. Note that Render's free Po
 | `DATABASE_URL` | the Neon connection string |
 | `JWT_SECRET` | a random value, 32 characters or more |
 | `QR_SIGNING_SECRET` | a different random value, 32 characters or more |
-| `CORS_ORIGINS` | your web app's URL, e.g. `https://presensync.vercel.app`, with no trailing slash |
+| `CORS_ORIGINS` | your web app's URL, e.g. `https://your-app.vercel.app`, with no trailing slash |
 | `FORWARDED_ALLOW_IPS` | `*` (Render's proxy sits in front, and the service can't be reached directly) |
 | `SEED_DEMO` | `true` to load the demo accounts, otherwise leave it unset |
 
@@ -57,7 +57,7 @@ If you loaded demo data on a public deployment, anyone can sign in as the demo a
 
 | Variable | Value |
 |---|---|
-| `VITE_API_URL` | the Render URL, e.g. `https://presensync-api.onrender.com` |
+| `VITE_API_URL` | the Render URL, e.g. `https://your-api.onrender.com` |
 | `VITE_SHOW_DEMO` | `false` to hide the demo accounts box on the sign-in page |
 
 4. Deploy. `frontend/vercel.json` sends every path to `index.html`, so deep links like `/teacher/courses` work.
