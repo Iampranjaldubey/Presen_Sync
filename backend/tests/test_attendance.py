@@ -232,9 +232,10 @@ def test_report_history_and_csv(client, teacher, student, course, make_user, log
     client.post(f"/sessions/{s1['id']}/close", headers=teacher)
     start(client, teacher, course)
 
+    # The open second lecture isn't counted yet.
     report = client.get(f"/courses/{course['id']}/report", headers=teacher).json()
-    assert report["total_sessions"] == 2
-    assert report["rows"][0]["attended"] == 1 and report["rows"][0]["percent"] == 50.0
+    assert report["total_sessions"] == 1
+    assert report["rows"][0]["attended"] == 1 and report["rows"][0]["percent"] == 100.0
     assert report["rows"][0]["attended_session_ids"] == [s1["id"]]
 
     # The second lecture is still open and not attended, so it isn't an absence yet.

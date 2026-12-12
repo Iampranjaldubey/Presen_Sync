@@ -211,7 +211,8 @@ def unmark(
 def _report(db: Session, course: Course) -> CourseReport:
     sessions = db.scalars(
         select(ClassSession)
-        .where(ClassSession.course_id == course.id, ClassSession.starts_at <= utcnow())
+        # Only finished lectures count, so an open one doesn't drag rates down mid-check-in.
+        .where(ClassSession.course_id == course.id, ClassSession.ends_at <= utcnow())
         .order_by(ClassSession.starts_at.desc())
     ).all()
     total = len(sessions)

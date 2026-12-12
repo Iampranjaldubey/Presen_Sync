@@ -28,7 +28,7 @@ function JoinCode({ course }: { course: Course }) {
   const rotate = useRotateJoinCode(course.id);
   const toast = useToast();
   return (
-    <Card className="px-5 py-4">
+    <Card className="col-span-3 px-5 py-4 lg:col-span-1">
       <p className="text-[13px] text-fg-2">Join code</p>
       <div className="mt-2 flex items-center gap-2">
         <span className="font-mono text-[22px] leading-none font-medium tracking-[0.08em] text-fg">{course.join_code}</span>
@@ -243,10 +243,10 @@ export default function CourseDetail() {
         </div>
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-3 gap-3 lg:grid-cols-4">
         <Stat label="Students" value={c.student_count} />
-        <Stat label="Lectures held" value={report.data?.total_sessions ?? "–"} />
-        <Stat label="Average attendance" value={report.data ? fmt.percent(report.data.average_percent) : "–"} />
+        <Stat label="Lectures" value={report.data?.total_sessions ?? "–"} />
+        <Stat label="Average" value={report.data ? fmt.percent(report.data.average_percent) : "–"} />
         <JoinCode course={c} />
       </div>
 
@@ -273,7 +273,7 @@ export default function CourseDetail() {
             </button>
           ))}
           {below !== undefined && below > 0 && (
-            <span className="ml-auto pr-2 text-[13px] text-warn">{below} below {THRESHOLD}%</span>
+            <span className="ml-auto hidden pr-2 text-[13px] whitespace-nowrap text-warn sm:inline">{below} below {THRESHOLD}%</span>
           )}
         </div>
 

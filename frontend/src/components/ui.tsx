@@ -318,14 +318,9 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "acce
   );
 }
 
-/** Small live indicator: a steady dot plus a soft ring, shown only for sessions that are open right now. */
+/** Live indicator: a steady accent dot, shown only for lectures open right now. */
 export function LiveDot() {
-  return (
-    <span className="relative inline-flex size-2" aria-hidden>
-      <span className="absolute inset-0 rounded-full bg-accent opacity-30 scale-[2]" />
-      <span className="relative size-2 rounded-full bg-accent" />
-    </span>
-  );
+  return <span className="inline-block size-2 shrink-0 rounded-full bg-accent" aria-hidden />;
 }
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
