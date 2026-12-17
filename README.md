@@ -10,6 +10,8 @@ Lecture attendance that has to be taken in the room. A teacher projects a QR cod
 
 The phone only collects the evidence. The server decides, so nothing the browser says about itself is trusted.
 
+**Live:** https://presen-sync-srf6.vercel.app. The API runs on Render's free tier, so the first request after 15 idle minutes can take up to a minute.
+
 ## What it does
 
 **Students** register their face once, join courses with an 8-character code, and check in in about ten seconds. Their home screen shows attendance per course against the 75% line.
